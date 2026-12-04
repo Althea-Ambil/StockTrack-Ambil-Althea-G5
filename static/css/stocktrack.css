@@ -1,0 +1,14 @@
+/* StockTrack shared static stylesheet (served via WhiteNoise in production) */
+:root {
+    --stocktrack-green: #287a42;
+    --stocktrack-green-dark: #1e6033;
+    --stocktrack-bg: #f4f7f2;
+}
+
+body {
+    background-color: var(--stocktrack-bg);
+}
+
+.stocktrack-accent {
+    color: var(--stocktrack-green);
+}
