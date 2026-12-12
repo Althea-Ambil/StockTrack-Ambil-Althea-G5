@@ -48,35 +48,54 @@ Use these working test accounts on the deployed site (https://stocktrack-32fl.on
 - User profile view and update (`/accounts/profile/`) with server-side validation and read-only username/role
 - Custom user model (`accounts.CustomUser`)
 
-### 2. Role-Based Access Control & Dashboards
-- **Administrator (`/dashboard/admin/`):** Accesses the Administrator Dashboard, views and manages all livestock records across farmers, and accesses Django Admin (`/admin/`).
-- **Farmer (`/dashboard/farmer/`):** Accesses the Farmer Dashboard and manages only their own livestock records.
-- Cross-role dashboard requests are blocked on the server with HTTP 403 (`PermissionDenied`).
+### 2. Role-Based Access Control & Live Dashboards
+- **Administrator (`/dashboard/admin/`):** Accesses the Administrator Dashboard with live system-wide KPIs, manages all livestock, breeding, sales, health, and feeding records across farmers, manages user accounts, monitors system activity, exports reports, and accesses Django Admin (`/admin/`).
+- **Farmer (`/dashboard/farmer/`):** Accesses the Farmer Dashboard with owner-scoped KPIs and manages only their own livestock, breeding, selling, health, feeding, and report data.
+- Cross-role dashboard and admin-only requests are blocked on the server with HTTP 403 (`PermissionDenied`).
 
-### 3. Core Feature – Livestock Profiling
+### 3. Livestock Profiling & Animal Detail
 - Create new livestock records (`/livestock/add/`)
-- View role-scoped livestock records (`/livestock/`) with `select_related("owner")`
-- Search records by tag number, name, or breed
+- View role-scoped livestock records (`/livestock/`) with `select_related("owner")`, search by tag number/name/breed, and filter by status
+- Unified animal profile detail page (`/livestock/<id>/`) summarizing linked breeding history, sale status, health & vaccination records, feeding logs, and feed-to-weight ratio with quick-add actions
 - Update existing livestock records (`/livestock/edit/<id>/`)
 - Delete livestock records with confirmation and POST-only submission (`/livestock/delete/<id>/`)
 - Strict server-side validation and database constraints (unique tag number, weight > 0, no future dates, acquisition date not before birth date, valid sex and status choices)
 
-### 4. PD3 Security & Reliability Hardening
+### 4. Breeding Management
+- Full CRUD (`/breeding/`, `/breeding/add/`, `/breeding/edit/<id>/`, `/breeding/delete/<id>/`) with role scoping, search, and status filtering (`PENDING`, `CONFIRMED`, `FARROWED`, `FAILED`)
+- Tracks sow/boar pairings (supporting internal boars or external/AI), automatic 114-day gestation calculation for expected farrowing dates, actual farrowing dates, and litter outcomes (total born & piglets alive)
+- Server-side validation and PostgreSQL/SQLite `CheckConstraint`s (female sow / male boar enforcement, chronological dates, required actual farrowing date when farrowed, `piglets_alive <= litter_size`)
+
+### 5. Livestock Selling & Revenue Tracking
+- Full CRUD (`/sales/`, `/sales/add/`, `/sales/edit/<id>/`, `/sales/delete/<id>/`) with role scoping, search, payment status filtering (`PAID`, `PENDING`, `PARTIAL`), and revenue KPIs (gross revenue, paid revenue, average sale price, price/kg)
+- One-to-one sale linkage prevents double-selling the same animal; recording a sale atomically transitions the animal's status to `SOLD`, and deleting a sale restores it to `ACTIVE`
+
+### 6. Health & Vaccination Records
+- Full CRUD (`/health/`, `/health/add/`, `/health/edit/<id>/`, `/health/delete/<id>/`) covering vaccinations, treatments/medications, veterinary checkups, deworming, and illness/injury logs
+- Tracks attending veterinarian, medication/dosage, treatment costs, follow-up status, and `next_due_date` booster reminders with overdue indicators
+
+### 7. Feeding Records & Conversion Metrics
+- Full CRUD (`/feeding/`, `/feeding/add/`, `/feeding/edit/<id>/`, `/feeding/delete/<id>/`) for daily feed types, ration quantities (kg), feeding times (`MORNING`, `AFTERNOON`, `EVENING`, `DAILY_TOTAL`), and feed costs
+- Automatically computes per-animal cumulative feed consumption and feed-to-weight conversion ratios
+
+### 8. In-App Admin User Management
+- Admin-only user management portal (`/accounts/users/`, `/accounts/users/add/`, `/accounts/users/edit/<id>/`, `/accounts/users/toggle/<id>/`, `/accounts/users/delete/<id>/`) blocked with HTTP 403 for Farmers
+- Search and filter users by role and active status, create/edit accounts, assign roles, toggle active status via POST-only actions, and enforce self-lockout and last-active-admin protections
+
+### 9. System Monitoring, Audit Logs & Reports / Summaries
+- **System Monitoring (`/dashboard/monitoring/` — Admin only):** System-wide metrics across all modules, per-farmer activity overview, and a searchable/filterable `ActivityLog` audit trail tracking record creation, updates, deletions, and user management actions
+- **Reports & Summaries (`/dashboard/reports/` — Role-scoped):** Consolidated herd, breeding, financial (gross/paid revenue, feed & health costs, net operating margin), health, and feeding summaries with date-range filtering, optional admin farmer filtering, print-friendly layout, and formula-sanitized CSV exports (`/dashboard/reports/export/`)
+
+### 10. PD3 Security & Reliability Hardening
 - `@login_required` and view-level role/ownership checks on every protected endpoint
-- Farmers receive HTTP 404 when attempting to edit or delete another farmer's record by ID
-- CSRF tokens on all POST forms; POST-only delete and logout; Post/Redirect/Get (PRG)
-- Atomic database transactions (`transaction.atomic()`) on create, update, and delete
+- Farmers receive HTTP 404 when attempting to view, edit, or delete another farmer's records by ID, and HTTP 403 on Admin-only endpoints
+- CSRF tokens on all POST forms; POST-only delete, user active-toggle, and logout; Post/Redirect/Get (PRG)
+- Atomic database transactions (`transaction.atomic()`) on all create, update, and delete operations
 - Django ORM queries only (no raw SQL or `|safe` on user input)
 - Custom `404.html` and `500.html` error pages with `DEBUG = False`
 
-### Future Work (Not Implemented in PD4)
-Dashboard cards labeled "Coming Soon" and features deferred from earlier roadmaps are documented as future work in the Final SRS:
-- Breeding Management
-- Livestock Selling
-- Health & Vaccination Records
-- Feeding Records
-- In-App Admin User Management & System Monitoring UI / Reports
-- Cloud media storage for profile photo uploads
+### Remaining Future Work
+- Cloud media storage (such as Supabase Storage or S3) for persistent user profile photo uploads across ephemeral cloud deployments (the `profile_photo` column already exists on `CustomUser`)
 
 ## Deployment Steps Followed (Render + Supabase PostgreSQL)
 
@@ -117,7 +136,7 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Create a `.env` file in the project root (never commit `.env` to Git):
+Create a `.env` file in the project root (never commit `.env` to Git). When `DB_HOST` is omitted locally, StockTrack automatically falls back to SQLite (`db.sqlite3`) for convenient local development and testing; setting `DB_*` connects directly to Supabase PostgreSQL:
 
 ```env
 SECRET_KEY=your-django-secret-key
@@ -148,30 +167,31 @@ python manage.py check --deploy
 
 | Application | Tests Passed |
 |---|---:|
-| Accounts | 9 |
-| Dashboard | 9 |
-| Livestock | 10 |
-| **Total** | **28** |
+| Accounts | 17 |
+| Dashboard | 13 |
+| Livestock | 20 |
+| **Total** | **50** |
 
 ## Project Structure
 
 ```text
 stocktrack/
-├── accounts/                  # Custom user model, registration, profile, tests
-├── config/                    # Django settings (production-ready), URLs, WSGI/ASGI
-├── dashboard/                 # Role-based Admin & Farmer dashboards, tests
-├── livestock/                 # Core feature: Livestock Profiling CRUD, validation, tests
+├── accounts/                  # Custom user model, registration, profile, admin user management, tests
+├── config/                    # Django settings (production-ready + local SQLite fallback), URLs, WSGI/ASGI
+├── dashboard/                 # Role-based Admin & Farmer dashboards, ActivityLog, monitoring, reports & CSV export, tests
+├── livestock/                 # Livestock Profiling + Breeding, Selling, Health & Vaccination, Feeding modules, tests
 ├── static/
 │   └── css/stocktrack.css     # Shared stylesheet served via WhiteNoise
 ├── templates/
-│   ├── accounts/              # register.html, profile.html
+│   ├── base.html              # Shared authenticated layout & responsive module navigation
+│   ├── accounts/              # register.html, profile.html, user_list/form/confirm_delete.html
 │   ├── registration/          # login.html
 │   ├── 404.html               # Custom 404 Not Found page
 │   └── 500.html               # Custom 500 Server Error page
 ├── docs/
 │   ├── StockTrack-Ambil-Althea-G5-PD2.pdf
 │   ├── StockTrack-Ambil-Althea-G5-PD3.pdf
-│   └── StockTrack-Ambil-Althea-G5-SRS.pdf   # Final SRS
+│   └── StockTrack-Ambil-Althea-G5-SRS.pdf   # Final SRS (PD4)
 ├── build.sh                   # Render build script (install, collectstatic, migrate)
 ├── Procfile                   # Gunicorn WSGI process definition
 ├── render.yaml                # Render Blueprint specification
@@ -190,6 +210,7 @@ All changes follow the repository branching workflow: work branches from `develo
 - PD2 branches: `feature/user-profile`, `feature/livestock-profiling`
 - PD3 branches: `fix/validation-errors`, `fix/profile-security`, `fix/dashboard-security`
 - PD4 branches: `deploy/production-settings`, `deploy/final-srs-and-readme`
+- Post-PD4 feature completion: `feature/complete-remaining-modules`
 
 ## License
 

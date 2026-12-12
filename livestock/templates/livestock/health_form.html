@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} | StockTrack{% endblock %}
+{% block navbar_brand %}Health &amp; Vet{% endblock %}
+
+{% block content %}
+<div class="st-form-shell">
+    <div class="st-eyebrow">Health &amp; Vaccination</div>
+    <div class="st-page-header">
+        <div>
+            <h1 class="st-page-title">{{ page_title }}</h1>
+            <p class="st-page-subtitle">Record veterinary visits, vaccinations, medications, and booster due dates.</p>
+        </div>
+        <a href="{% url 'health_list' %}" class="st-btn-subtle st-btn-sm">Back to Health</a>
+    </div>
+
+    <div class="st-form-card">
+        <form method="POST">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="st-alert danger"><span>{{ form.non_field_errors }}</span></div>
+            {% endif %}
+
+            <div class="profile-form-grid">
+                {% for field in form %}
+                    <div {% if field.name == "notes" %}style="grid-column:1 / -1;"{% endif %}>
+                        <label for="{{ field.id_for_label }}" class="profile-label">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.help_text %}<div class="st-muted mt-1">{{ field.help_text }}</div>{% endif %}
+                        {% for error in field.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="st-form-actions">
+                <a href="{% url 'health_list' %}" class="st-btn-subtle">Cancel</a>
+                <button type="submit" class="st-btn-primary">{{ button_text }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

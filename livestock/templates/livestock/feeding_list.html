@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+
+{% block title %}Feeding Records | StockTrack{% endblock %}
+{% block navbar_brand %}Feeding Records{% endblock %}
+
+{% block content %}
+<div class="st-eyebrow">Herd Operations &bull; Nutrition &amp; Conversion</div>
+
+<div class="st-page-header">
+    <div>
+        <h1 class="st-page-title">Feeding Records</h1>
+        <p class="st-page-subtitle">
+            Log daily feed types, ration quantities, feeding costs, and monitor per-animal feed-to-weight ratios.
+        </p>
+    </div>
+
+    <div class="st-header-actions">
+        <a href="{% url 'feeding_create' %}" class="st-btn-primary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14"/>
+                <path d="M5 12h14"/>
+            </svg>
+            Add Feeding Log
+        </a>
+    </div>
+</div>
+
+<div class="st-kpi-grid">
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Total Feeding Logs</div>
+        <div class="st-kpi-value">{{ summary.total_logs }}</div>
+        <div class="st-kpi-sub">Recorded ration entries</div>
+    </div>
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Total Feed Consumed</div>
+        <div class="st-kpi-value accent">{{ summary.total_kg|floatformat:2 }} kg</div>
+        <div class="st-kpi-sub">Cumulative feed quantity</div>
+    </div>
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Total Feed Cost</div>
+        <div class="st-kpi-value">&#8369;{{ summary.total_cost|floatformat:2 }}</div>
+        <div class="st-kpi-sub">Cumulative feed expenses</div>
+    </div>
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Avg Ration Size</div>
+        <div class="st-kpi-value">{{ summary.avg_kg|floatformat:2 }} kg</div>
+        <div class="st-kpi-sub">Average per log entry</div>
+    </div>
+</div>
+
+{% if fcr_rows %}
+<div class="st-panel">
+    <div class="st-panel-head">
+        <div>
+            <h2 class="st-panel-title">Feed Conversion Summary (Top Animals)</h2>
+            <p class="st-panel-note">Total feed consumed relative to current recorded pig weight.</p>
+        </div>
+    </div>
+    <div class="st-table-wrap">
+        <table class="st-table compact">
+            <thead>
+                <tr>
+                    <th>Livestock</th>
+                    <th>Logs</th>
+                    <th>Total Feed (kg)</th>
+                    <th>Current Weight (kg)</th>
+                    <th>Feed-to-Weight Ratio</th>
+                    <th>Total Feed Cost</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in fcr_rows %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'livestock_detail' row.livestock_id %}" class="st-cell-accent">
+                                {{ row.tag_number }}
+                            </a>
+                            <span class="st-muted">&ndash; {{ row.name }}</span>
+                        </td>
+                        <td>{{ row.log_count }}</td>
+                        <td class="st-cell-strong">{{ row.total_feed_kg|floatformat:2 }}</td>
+                        <td>{{ row.weight|floatformat:2 }}</td>
+                        <td>
+                            {% if row.fcr is not None %}
+                                <span class="st-badge success">{{ row.fcr }} : 1</span>
+                            {% else %}
+                                <span class="st-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td>&#8369;{{ row.total_feed_cost|floatformat:2 }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<div class="st-panel">
+    <div class="st-panel-head">
+        <div>
+            <h2 class="st-panel-title">Feeding Activity Log ({{ records|length }})</h2>
+            <p class="st-panel-note">Filter by feeding time or search pig tag and feed type.</p>
+        </div>
+
+        <form method="GET" class="st-toolbar">
+            <select name="feeding_time" class="st-filter-select" aria-label="Filter by feeding time">
+                <option value="">All Feeding Times</option>
+                {% for value, label in time_choices %}
+                    <option value="{{ value }}" {% if time_filter == value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                {% endfor %}
+            </select>
+            <input type="text"
+                   name="search"
+                   class="st-search-input"
+                   placeholder="Search tag, name, or feed type..."
+                   value="{{ search_query }}">
+            <button type="submit" class="st-btn-primary st-btn-sm">Filter</button>
+            <a href="{% url 'feeding_list' %}" class="st-btn-subtle st-btn-sm">Reset</a>
+        </form>
+    </div>
+
+    <div class="st-table-wrap">
+        <table class="st-table">
+            <thead>
+                <tr>
+                    <th>Livestock</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Feed Type</th>
+                    <th>Quantity</th>
+                    <th>Cost</th>
+                    {% if request.user.role == "ADMIN" %}
+                        <th>Owner</th>
+                    {% endif %}
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for record in records %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'livestock_detail' record.livestock.pk %}" class="st-cell-accent">
+                                {{ record.livestock.tag_number }}
+                            </a>
+                            <div class="st-muted">{{ record.livestock.name }}</div>
+                        </td>
+                        <td>{{ record.feeding_date }}</td>
+                        <td><span class="st-badge success">{{ record.get_feeding_time_display }}</span></td>
+                        <td class="st-cell-strong">{{ record.feed_type }}</td>
+                        <td class="st-cell-accent">{{ record.quantity_kg }} kg</td>
+                        <td>&#8369;{{ record.cost|floatformat:2 }}</td>
+                        {% if request.user.role == "ADMIN" %}
+                            <td class="st-muted">{{ record.livestock.owner.username }}</td>
+                        {% endif %}
+                        <td>
+                            <div class="d-flex gap-2">
+                                <a href="{% url 'feeding_update' record.pk %}" class="st-btn-subtle st-btn-sm">Edit</a>
+                                <a href="{% url 'feeding_delete' record.pk %}" class="st-btn-danger">Delete</a>
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="8" class="st-empty">No feeding records found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

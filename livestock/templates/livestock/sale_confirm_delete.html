@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Delete Sale Record | StockTrack{% endblock %}
+{% block navbar_brand %}Livestock Selling{% endblock %}
+
+{% block content %}
+<div class="st-delete-shell">
+    <div class="st-delete-card text-center">
+        <span class="st-badge danger mb-3">Destructive Action</span>
+        <h2 class="auth-title">Delete Sale Record?</h2>
+        <p class="auth-subtitle mb-2">
+            Deleting this sale transaction will restore the animal's status back to <strong>Active</strong>.
+        </p>
+
+        <div class="st-delete-summary">
+            <div class="mb-1"><strong>Livestock:</strong> {{ sale.livestock.tag_number }} &ndash; {{ sale.livestock.name }}</div>
+            <div class="mb-1"><strong>Buyer:</strong> {{ sale.buyer_name }}</div>
+            <div class="mb-1"><strong>Sale Date:</strong> {{ sale.sale_date }}</div>
+            <div><strong>Sale Price:</strong> &#8369;{{ sale.sale_price|floatformat:2 }}</div>
+        </div>
+
+        <p class="small mb-4" style="color:var(--status-danger-text);font-weight:600;">This action cannot be undone.</p>
+
+        <form method="POST">
+            {% csrf_token %}
+            <div class="d-flex justify-content-center gap-2">
+                <a href="{% url 'sale_list' %}" class="st-btn-subtle">Cancel</a>
+                <button type="submit" class="st-btn-danger-solid">Confirm Delete</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

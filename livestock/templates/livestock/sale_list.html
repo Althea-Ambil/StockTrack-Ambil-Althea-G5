@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}Livestock Selling | StockTrack{% endblock %}
+{% block navbar_brand %}Livestock Selling{% endblock %}
+
+{% block content %}
+<div class="st-eyebrow">Commerce &bull; Sales &amp; Revenue Tracking</div>
+
+<div class="st-page-header">
+    <div>
+        <h1 class="st-page-title">Livestock Selling &amp; Revenue</h1>
+        <p class="st-page-subtitle">
+            Record buyer transactions, track payment statuses &amp; price per kilogram, and automatically transition sold animals.
+        </p>
+    </div>
+
+    <div class="st-header-actions">
+        <a href="{% url 'sale_create' %}" class="st-btn-primary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14"/>
+                <path d="M5 12h14"/>
+            </svg>
+            Record Sale
+        </a>
+    </div>
+</div>
+
+<div class="st-kpi-grid">
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Pigs Sold</div>
+        <div class="st-kpi-value">{{ summary.total_sales }}</div>
+        <div class="st-kpi-sub">Completed sales transactions</div>
+    </div>
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Gross Revenue</div>
+        <div class="st-kpi-value accent">&#8369;{{ summary.gross_revenue|floatformat:2 }}</div>
+        <div class="st-kpi-sub">All recorded sales</div>
+    </div>
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Paid Revenue</div>
+        <div class="st-kpi-value accent">&#8369;{{ summary.paid_revenue|floatformat:2 }}</div>
+        <div class="st-kpi-sub">{{ summary.unpaid_count }} pending / partial</div>
+    </div>
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Avg Sale Price</div>
+        <div class="st-kpi-value">&#8369;{{ summary.avg_price|floatformat:2 }}</div>
+        <div class="st-kpi-sub">Average per pig sold</div>
+    </div>
+</div>
+
+<div class="st-panel">
+    <div class="st-panel-head">
+        <div>
+            <h2 class="st-panel-title">Sales Ledger ({{ sales|length }})</h2>
+            <p class="st-panel-note">Search by pig tag, name, or buyer details.</p>
+        </div>
+
+        <form method="GET" class="st-toolbar">
+            <select name="payment_status" class="st-filter-select" aria-label="Filter by payment status">
+                <option value="">All Payment Statuses</option>
+                {% for value, label in payment_choices %}
+                    <option value="{{ value }}" {% if payment_filter == value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                {% endfor %}
+            </select>
+            <input type="text"
+                   name="search"
+                   class="st-search-input"
+                   placeholder="Search tag, name, or buyer..."
+                   value="{{ search_query }}">
+            <button type="submit" class="st-btn-primary st-btn-sm">Filter</button>
+            <a href="{% url 'sale_list' %}" class="st-btn-subtle st-btn-sm">Reset</a>
+        </form>
+    </div>
+
+    <div class="st-table-wrap">
+        <table class="st-table">
+            <thead>
+                <tr>
+                    <th>Livestock</th>
+                    <th>Buyer</th>
+                    <th>Sale Date</th>
+                    <th>Weight</th>
+                    <th>Sale Price</th>
+                    <th>Price / kg</th>
+                    <th>Payment</th>
+                    {% if request.user.role == "ADMIN" %}
+                        <th>Owner</th>
+                    {% endif %}
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sale in sales %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'livestock_detail' sale.livestock.pk %}" class="st-cell-accent">
+                                {{ sale.livestock.tag_number }}
+                            </a>
+                            <div class="st-muted">{{ sale.livestock.name }} ({{ sale.livestock.breed }})</div>
+                        </td>
+                        <td>
+                            <div class="st-cell-strong">{{ sale.buyer_name }}</div>
+                            {% if sale.buyer_contact %}
+                                <div class="st-muted">{{ sale.buyer_contact }}</div>
+                            {% endif %}
+                        </td>
+                        <td>{{ sale.sale_date }}</td>
+                        <td>{{ sale.sale_weight }} kg</td>
+                        <td class="st-cell-accent">&#8369;{{ sale.sale_price|floatformat:2 }}</td>
+                        <td>&#8369;{{ sale.price_per_kg|floatformat:2 }}</td>
+                        <td>
+                            {% if sale.payment_status == "PAID" %}
+                                <span class="st-badge success">Paid</span>
+                            {% elif sale.payment_status == "PARTIAL" %}
+                                <span class="st-badge warning">Partial</span>
+                            {% else %}
+                                <span class="st-badge neutral">Pending</span>
+                            {% endif %}
+                        </td>
+                        {% if request.user.role == "ADMIN" %}
+                            <td class="st-muted">{{ sale.livestock.owner.username }}</td>
+                        {% endif %}
+                        <td>
+                            <div class="d-flex gap-2">
+                                <a href="{% url 'sale_update' sale.pk %}" class="st-btn-subtle st-btn-sm">Edit</a>
+                                <a href="{% url 'sale_delete' sale.pk %}" class="st-btn-danger">Delete</a>
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="9" class="st-empty">No livestock sales recorded yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
