@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block title %}User Management | StockTrack{% endblock %}
+{% block navbar_brand %}User Management{% endblock %}
+
+{% block content %}
+<div class="st-eyebrow">Administration &bull; Accounts &amp; Roles</div>
+
+<div class="st-page-header">
+    <div>
+        <h1 class="st-page-title">User Management</h1>
+        <p class="st-page-subtitle">
+            Manage registered StockTrack farmers and administrators, role assignments, and account activation status.
+        </p>
+    </div>
+
+    <div class="st-header-actions">
+        <a href="{% url 'user_create' %}" class="st-btn-primary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14"/>
+                <path d="M5 12h14"/>
+            </svg>
+            Add New User
+        </a>
+    </div>
+</div>
+
+<div class="st-kpi-grid">
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Total Users</div>
+        <div class="st-kpi-value">{{ summary.total }}</div>
+        <div class="st-kpi-sub">Registered accounts</div>
+    </div>
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Farmers</div>
+        <div class="st-kpi-value accent">{{ summary.farmers }}</div>
+        <div class="st-kpi-sub">Farmer accounts</div>
+    </div>
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Administrators</div>
+        <div class="st-kpi-value">{{ summary.admins }}</div>
+        <div class="st-kpi-sub">Admin accounts</div>
+    </div>
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Inactive Accounts</div>
+        <div class="st-kpi-value {% if summary.inactive > 0 %}danger{% endif %}">{{ summary.inactive }}</div>
+        <div class="st-kpi-sub">Deactivated users</div>
+    </div>
+</div>
+
+<div class="st-panel">
+    <div class="st-panel-head">
+        <div>
+            <h2 class="st-panel-title">Registered Accounts ({{ users|length }})</h2>
+            <p class="st-panel-note">Search by username, name, email, or filter by role and status.</p>
+        </div>
+
+        <form method="GET" class="st-toolbar">
+            <select name="role" class="st-filter-select" aria-label="Filter by role">
+                <option value="">All Roles</option>
+                {% for value, label in role_choices %}
+                    <option value="{{ value }}" {% if role_filter == value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                {% endfor %}
+            </select>
+            <select name="status" class="st-filter-select" aria-label="Filter by status">
+                <option value="">All Status</option>
+                <option value="active" {% if status_filter == "active" %}selected{% endif %}>Active</option>
+                <option value="inactive" {% if status_filter == "inactive" %}selected{% endif %}>Inactive</option>
+            </select>
+            <input type="text"
+                   name="search"
+                   class="st-search-input"
+                   placeholder="Search username, name, email..."
+                   value="{{ search_query }}">
+            <button type="submit" class="st-btn-primary st-btn-sm">Filter</button>
+            <a href="{% url 'user_list' %}" class="st-btn-subtle st-btn-sm">Reset</a>
+        </form>
+    </div>
+
+    <div class="st-table-wrap">
+        <table class="st-table">
+            <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>Contact</th>
+                    <th>Role</th>
+                    <th>Livestock</th>
+                    <th>Status</th>
+                    <th>Joined</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for account in users %}
+                    <tr>
+                        <td class="st-cell-strong">
+                            {{ account.username }}
+                            {% if account.pk == request.user.pk %}
+                                <span class="st-badge info ms-1">You</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ account.get_full_name|default:"—" }}</td>
+                        <td>{{ account.email }}</td>
+                        <td class="st-muted">{{ account.contact_number|default:"—" }}</td>
+                        <td>
+                            {% if account.role == "ADMIN" %}
+                                <span class="st-badge pine">Administrator</span>
+                            {% else %}
+                                <span class="st-badge success">Farmer</span>
+                            {% endif %}
+                        </td>
+                        <td><span class="st-tag-chip">{{ account.livestock_count }}</span></td>
+                        <td>
+                            {% if account.is_active %}
+                                <span class="st-badge success">Active</span>
+                            {% else %}
+                                <span class="st-badge danger">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td class="st-muted">{{ account.date_joined|date:"Y-m-d" }}</td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-1">
+                                <a href="{% url 'user_update' account.pk %}" class="st-btn-subtle st-btn-sm">Edit</a>
+                                {% if account.pk != request.user.pk %}
+                                    <form method="POST" action="{% url 'user_toggle_active' account.pk %}" class="m-0">
+                                        {% csrf_token %}
+                                        <button type="submit" class="st-btn-secondary st-btn-sm">
+                                            {% if account.is_active %}Deactivate{% else %}Activate{% endif %}
+                                        </button>
+                                    </form>
+                                    <a href="{% url 'user_delete' account.pk %}" class="st-btn-danger">Delete</a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="9" class="st-empty">No users matched your filters.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

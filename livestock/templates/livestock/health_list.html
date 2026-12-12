@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}Health &amp; Vaccination | StockTrack{% endblock %}
+{% block navbar_brand %}Health &amp; Vet{% endblock %}
+
+{% block content %}
+<div class="st-eyebrow">Herd Operations &bull; Veterinary &amp; Immunization</div>
+
+<div class="st-page-header">
+    <div>
+        <h1 class="st-page-title">Health &amp; Vaccination Records</h1>
+        <p class="st-page-subtitle">
+            Log veterinary checkups, immunizations, medications, treatments, and upcoming booster reminders.
+        </p>
+    </div>
+
+    <div class="st-header-actions">
+        <a href="{% url 'health_create' %}" class="st-btn-primary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14"/>
+                <path d="M5 12h14"/>
+            </svg>
+            Add Health Record
+        </a>
+    </div>
+</div>
+
+<div class="st-kpi-grid">
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Total Records</div>
+        <div class="st-kpi-value">{{ summary.total }}</div>
+        <div class="st-kpi-sub">Checkups, treatments &amp; vaccines</div>
+    </div>
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Vaccinations Logged</div>
+        <div class="st-kpi-value accent">{{ summary.vaccinations }}</div>
+        <div class="st-kpi-sub">Immunization entries</div>
+    </div>
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Due / Overdue</div>
+        <div class="st-kpi-value {% if summary.due_soon_or_overdue > 0 %}danger{% endif %}">{{ summary.due_soon_or_overdue }}</div>
+        <div class="st-kpi-sub">Boosters due within 14 days</div>
+    </div>
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Total Health Cost</div>
+        <div class="st-kpi-value">&#8369;{{ summary.total_cost|floatformat:2 }}</div>
+        <div class="st-kpi-sub">Cumulative vet &amp; medicine costs</div>
+    </div>
+</div>
+
+<div class="st-panel">
+    <div class="st-panel-head">
+        <div>
+            <h2 class="st-panel-title">Veterinary Log ({{ records|length }})</h2>
+            <p class="st-panel-note">Filter by record type, status, medication, or veterinarian.</p>
+        </div>
+
+        <form method="GET" class="st-toolbar">
+            <select name="record_type" class="st-filter-select" aria-label="Filter by type">
+                <option value="">All Types</option>
+                {% for value, label in type_choices %}
+                    <option value="{{ value }}" {% if type_filter == value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                {% endfor %}
+            </select>
+            <select name="status" class="st-filter-select" aria-label="Filter by status">
+                <option value="">All Statuses</option>
+                {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                {% endfor %}
+            </select>
+            <input type="text"
+                   name="search"
+                   class="st-search-input"
+                   placeholder="Search tag, title, medicine, vet..."
+                   value="{{ search_query }}">
+            <button type="submit" class="st-btn-primary st-btn-sm">Filter</button>
+            <a href="{% url 'health_list' %}" class="st-btn-subtle st-btn-sm">Reset</a>
+        </form>
+    </div>
+
+    <div class="st-table-wrap">
+        <table class="st-table">
+            <thead>
+                <tr>
+                    <th>Livestock</th>
+                    <th>Type</th>
+                    <th>Title / Medication</th>
+                    <th>Date</th>
+                    <th>Next Due</th>
+                    <th>Vet / Tech</th>
+                    <th>Cost</th>
+                    <th>Status</th>
+                    {% if request.user.role == "ADMIN" %}
+                        <th>Owner</th>
+                    {% endif %}
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for record in records %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'livestock_detail' record.livestock.pk %}" class="st-cell-accent">
+                                {{ record.livestock.tag_number }}
+                            </a>
+                            <div class="st-muted">{{ record.livestock.name }}</div>
+                        </td>
+                        <td><span class="st-badge info">{{ record.get_record_type_display }}</span></td>
+                        <td>
+                            <div class="st-cell-strong">{{ record.title }}</div>
+                            {% if record.medication %}
+                                <div class="st-muted">{{ record.medication }}</div>
+                            {% endif %}
+                        </td>
+                        <td>{{ record.record_date }}</td>
+                        <td>
+                            {% if record.next_due_date %}
+                                <div>{{ record.next_due_date }}</div>
+                                {% if record.is_overdue %}
+                                    <span class="st-badge danger">Overdue</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="st-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ record.veterinarian|default:"—" }}</td>
+                        <td>&#8369;{{ record.cost|floatformat:2 }}</td>
+                        <td>
+                            {% if record.status == "COMPLETED" %}
+                                <span class="st-badge success">Completed</span>
+                            {% elif record.status == "ONGOING" %}
+                                <span class="st-badge warning">Ongoing</span>
+                            {% else %}
+                                <span class="st-badge danger">Follow-Up</span>
+                            {% endif %}
+                        </td>
+                        {% if request.user.role == "ADMIN" %}
+                            <td class="st-muted">{{ record.livestock.owner.username }}</td>
+                        {% endif %}
+                        <td>
+                            <div class="d-flex gap-2">
+                                <a href="{% url 'health_update' record.pk %}" class="st-btn-subtle st-btn-sm">Edit</a>
+                                <a href="{% url 'health_delete' record.pk %}" class="st-btn-danger">Delete</a>
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="10" class="st-empty">No health or vaccination records found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+
+{% block title %}Reports &amp; Summaries | StockTrack{% endblock %}
+{% block navbar_brand %}Reports &amp; Exports{% endblock %}
+
+{% block content %}
+<div class="st-eyebrow">
+    Analytics &amp; Exports &bull; {% if request.user.role == "ADMIN" %}System-Wide{% else %}My Farm{% endif %}
+</div>
+
+<div class="st-page-header">
+    <div>
+        <h1 class="st-page-title">Reports &amp; Farm Summaries</h1>
+        <p class="st-page-subtitle">
+            {% if request.user.role == "ADMIN" %}
+                Consolidated herd, breeding, financial margin, health, and feeding analytics across StockTrack.
+            {% else %}
+                Consolidated performance summaries across your herd, breeding, sales, health, and feeding records.
+            {% endif %}
+        </p>
+    </div>
+
+    <div class="st-header-actions no-print">
+        <button type="button" onclick="window.print()" class="st-btn-secondary">
+            Print Summary
+        </button>
+        <div class="btn-group">
+            <button type="button" class="st-btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                Export CSV
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="{% url 'reports_export_csv' %}?dataset=livestock">Livestock Records (.csv)</a></li>
+                <li><a class="dropdown-item" href="{% url 'reports_export_csv' %}?dataset=breeding">Breeding Records (.csv)</a></li>
+                <li><a class="dropdown-item" href="{% url 'reports_export_csv' %}?dataset=sales">Sales Records (.csv)</a></li>
+                <li><a class="dropdown-item" href="{% url 'reports_export_csv' %}?dataset=health">Health Records (.csv)</a></li>
+                <li><a class="dropdown-item" href="{% url 'reports_export_csv' %}?dataset=feeding">Feeding Records (.csv)</a></li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- Date & Farmer Filters -->
+<div class="st-panel no-print">
+    <div class="st-panel-head">
+        <div>
+            <h2 class="st-panel-title">Report Filters</h2>
+            <p class="st-panel-note">Narrow operational summaries by date range{% if request.user.role == "ADMIN" %} or farmer{% endif %}.</p>
+        </div>
+
+        <form method="GET" class="st-toolbar">
+            <input type="date" name="start_date" class="st-date-input" value="{{ start_date }}" aria-label="Start date">
+            <input type="date" name="end_date" class="st-date-input" value="{{ end_date }}" aria-label="End date">
+            {% if request.user.role == "ADMIN" %}
+                <select name="farmer" class="st-filter-select" aria-label="Filter by farmer">
+                    <option value="">All Farmers</option>
+                    {% for farmer in farmers %}
+                        <option value="{{ farmer.pk }}" {% if selected_farmer and selected_farmer.pk == farmer.pk %}selected{% endif %}>
+                            {{ farmer.username }}
+                        </option>
+                    {% endfor %}
+                </select>
+            {% endif %}
+            <button type="submit" class="st-btn-primary st-btn-sm">Apply</button>
+            <a href="{% url 'reports_summary' %}" class="st-btn-subtle st-btn-sm">Reset</a>
+        </form>
+    </div>
+</div>
+
+<!-- Top KPI Strip -->
+<div class="st-kpi-grid">
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Herd Inventory</div>
+        <div class="st-kpi-value">{{ herd_summary.total }}</div>
+        <div class="st-kpi-sub">{{ herd_summary.active }} Active &bull; {{ herd_summary.sold }} Sold &bull; {{ herd_summary.deceased }} Deceased</div>
+    </div>
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Gross Sales Revenue</div>
+        <div class="st-kpi-value accent">&#8369;{{ financial_summary.gross_revenue|floatformat:2 }}</div>
+        <div class="st-kpi-sub">{{ financial_summary.sales_count }} sales (Paid: &#8369;{{ financial_summary.paid_revenue|floatformat:2 }})</div>
+    </div>
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Feed &amp; Health Costs</div>
+        <div class="st-kpi-value">&#8369;{{ financial_summary.total_expenses|floatformat:2 }}</div>
+        <div class="st-kpi-sub">Feed: &#8369;{{ financial_summary.feed_cost|floatformat:2 }} &bull; Health: &#8369;{{ financial_summary.health_cost|floatformat:2 }}</div>
+    </div>
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Net Operating Margin</div>
+        <div class="st-kpi-value {% if financial_summary.net_margin < 0 %}danger{% else %}accent{% endif %}">
+            &#8369;{{ financial_summary.net_margin|floatformat:2 }}
+        </div>
+        <div class="st-kpi-sub">Sales revenue minus feed &amp; health expenses</div>
+    </div>
+</div>
+
+<div class="row g-4 mb-2">
+    <div class="col-lg-6">
+        <div class="st-panel h-100">
+            <div class="st-panel-head">
+                <div>
+                    <h2 class="st-panel-title">Herd Composition &amp; Breed Breakdown</h2>
+                    <p class="st-panel-note">
+                        {{ herd_summary.female }} Female &bull; {{ herd_summary.male }} Male &bull; Avg Weight: {{ herd_summary.avg_weight|floatformat:2 }} kg
+                    </p>
+                </div>
+            </div>
+            <div class="st-table-wrap">
+                <table class="st-table compact">
+                    <thead>
+                        <tr>
+                            <th>Breed</th>
+                            <th>Count</th>
+                            <th>Avg Weight (kg)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in breed_breakdown %}
+                            <tr>
+                                <td class="st-cell-strong">{{ row.breed }}</td>
+                                <td>{{ row.count }}</td>
+                                <td>{{ row.avg_weight|floatformat:2 }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="3" class="st-empty">No livestock records available.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="st-panel h-100">
+            <div class="st-panel-head">
+                <div>
+                    <h2 class="st-panel-title">Breeding Performance Summary</h2>
+                    <p class="st-panel-note">Pairings, gestation activity, and surviving piglet totals.</p>
+                </div>
+            </div>
+            <div class="st-panel-body">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="st-delete-summary m-0">
+                            <div class="st-kpi-label">Total Pairings</div>
+                            <div class="st-kpi-value" style="font-size:24px;">{{ breeding_summary.total }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="st-delete-summary m-0">
+                            <div class="st-kpi-label">Active Pregnancies</div>
+                            <div class="st-kpi-value accent" style="font-size:24px;">{{ breeding_summary.active }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="st-delete-summary m-0">
+                            <div class="st-kpi-label">Farrowed Litters</div>
+                            <div class="st-kpi-value" style="font-size:24px;">{{ breeding_summary.farrowed }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="st-delete-summary m-0">
+                            <div class="st-kpi-label">Piglets Alive / Born</div>
+                            <div class="st-kpi-value accent" style="font-size:24px;">
+                                {{ breeding_summary.total_alive }} / {{ breeding_summary.total_born }}
+                            </div>
+                            {% if breeding_summary.survival_rate is not None %}
+                                <div class="st-muted">Survival rate: {{ breeding_summary.survival_rate }}%</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-1">
+    <div class="col-lg-6">
+        <div class="st-panel h-100">
+            <div class="st-panel-head">
+                <div>
+                    <h2 class="st-panel-title">Health &amp; Vaccination Summary</h2>
+                    <p class="st-panel-note">Breakdown by veterinary category and upcoming booster schedule.</p>
+                </div>
+            </div>
+            <div class="st-table-wrap">
+                <table class="st-table compact">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>Records</th>
+                            <th>Total Cost</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in health_breakdown %}
+                            <tr>
+                                <td class="st-cell-strong">{{ row.label }}</td>
+                                <td>{{ row.count }}</td>
+                                <td>&#8369;{{ row.total_cost|floatformat:2 }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="3" class="st-empty">No health records in selected range.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if upcoming_health %}
+                <div class="st-panel-body pt-3">
+                    <div class="st-kpi-label mb-2">Upcoming / Overdue Follow-Ups (Next 30 Days)</div>
+                    <div class="d-flex flex-column gap-2">
+                        {% for item in upcoming_health %}
+                            <div class="d-flex justify-content-between align-items-center p-2 rounded-3" style="background:var(--surface-subtle);border:1px solid var(--border-hairline);font-size:13px;">
+                                <span><strong>{{ item.livestock.tag_number }}</strong> &ndash; {{ item.title }}</span>
+                                <span class="st-badge {% if item.is_overdue %}danger{% else %}warning{% endif %}">{{ item.next_due_date }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="st-panel h-100">
+            <div class="st-panel-head">
+                <div>
+                    <h2 class="st-panel-title">Feeding Consumption by Feed Type</h2>
+                    <p class="st-panel-note">
+                        Total Feed: {{ feed_kg|floatformat:2 }} kg &bull; Expense: &#8369;{{ financial_summary.feed_cost|floatformat:2 }}
+                    </p>
+                </div>
+            </div>
+            <div class="st-table-wrap">
+                <table class="st-table compact">
+                    <thead>
+                        <tr>
+                            <th>Feed Type</th>
+                            <th>Logs</th>
+                            <th>Total Qty (kg)</th>
+                            <th>Total Cost</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in feed_breakdown %}
+                            <tr>
+                                <td class="st-cell-strong">{{ row.feed_type }}</td>
+                                <td>{{ row.entries }}</td>
+                                <td>{{ row.total_kg|floatformat:2 }}</td>
+                                <td>&#8369;{{ row.total_cost|floatformat:2 }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="4" class="st-empty">No feeding logs in selected range.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

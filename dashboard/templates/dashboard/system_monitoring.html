@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}System Monitoring | StockTrack{% endblock %}
+{% block navbar_brand %}System Monitoring{% endblock %}
+
+{% block content %}
+<div class="st-eyebrow">
+    Administration &bull; System Audit &amp; Telemetry
+</div>
+
+<div class="st-page-header">
+    <div>
+        <h1 class="st-page-title">System Monitoring &amp; Audit Logs</h1>
+        <p class="st-page-subtitle">
+            Real-time overview of registered users, livestock volume, per-farmer metrics, and activity audit logs.
+        </p>
+    </div>
+
+    <div class="st-header-actions">
+        <a href="{% url 'reports_summary' %}" class="st-btn-secondary">
+            Reports &amp; Exports
+        </a>
+        {% if request.user.is_staff %}
+            <a href="/admin/" class="st-btn-primary">Django Admin</a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- System-Wide Metrics -->
+<div class="st-kpi-grid">
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Registered Users</div>
+        <div class="st-kpi-value">{{ metrics.total_users }}</div>
+        <div class="st-kpi-sub">{{ metrics.farmers }} Farmers &bull; {{ metrics.admins }} Admins ({{ metrics.active_users }} active)</div>
+    </div>
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Livestock Records</div>
+        <div class="st-kpi-value">{{ metrics.total_livestock }}</div>
+        <div class="st-kpi-sub">{{ metrics.active_livestock }} Active &bull; {{ metrics.sold_livestock }} Sold &bull; {{ metrics.deceased_livestock }} Deceased</div>
+    </div>
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Sales &amp; Revenue</div>
+        <div class="st-kpi-value accent">&#8369;{{ metrics.gross_revenue|floatformat:2 }}</div>
+        <div class="st-kpi-sub">{{ metrics.sales_total }} completed sales</div>
+    </div>
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Operations Volume</div>
+        <div class="st-kpi-value">{{ metrics.feed_kg_total|floatformat:1 }} kg</div>
+        <div class="st-kpi-sub">{{ metrics.breeding_active }} active breedings &bull; {{ metrics.health_overdue }} overdue boosters</div>
+    </div>
+</div>
+
+<!-- Per-Farmer Overview -->
+<div class="st-panel">
+    <div class="st-panel-head">
+        <div>
+            <h2 class="st-panel-title">Farmer Activity Overview</h2>
+            <p class="st-panel-note">Per-farmer herd inventory, sales volume, veterinary logs, and feed consumption.</p>
+        </div>
+        <a href="{% url 'user_list' %}" class="st-btn-secondary st-btn-sm">Manage Users</a>
+    </div>
+
+    <div class="st-table-wrap">
+        <table class="st-table compact">
+            <thead>
+                <tr>
+                    <th>Farmer</th>
+                    <th>Status</th>
+                    <th>Total Pigs</th>
+                    <th>Active</th>
+                    <th>Sold</th>
+                    <th>Sales Revenue</th>
+                    <th>Health Logs</th>
+                    <th>Total Feed (kg)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in farmer_overview %}
+                    <tr>
+                        <td>
+                            <div class="st-cell-strong">{{ row.user.username }}</div>
+                            <div class="st-muted">{{ row.user.get_full_name|default:row.user.email }}</div>
+                        </td>
+                        <td>
+                            {% if row.user.is_active %}
+                                <span class="st-badge success">Active</span>
+                            {% else %}
+                                <span class="st-badge danger">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ row.total_livestock }}</td>
+                        <td>{{ row.active_livestock }}</td>
+                        <td>{{ row.sold_livestock }}</td>
+                        <td class="st-cell-accent">&#8369;{{ row.revenue|floatformat:2 }}</td>
+                        <td>{{ row.health_count }}</td>
+                        <td>{{ row.feed_kg|floatformat:2 }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="8" class="st-empty">No farmer accounts registered yet.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Recent Activity / Audit Logs -->
+<div class="st-panel">
+    <div class="st-panel-head">
+        <div>
+            <h2 class="st-panel-title">Recent System Audit Log</h2>
+            <p class="st-panel-note">Latest 100 tracked create, update, delete, and user management events.</p>
+        </div>
+
+        <form method="GET" class="st-toolbar">
+            <input type="text"
+                   name="search"
+                   class="st-search-input"
+                   placeholder="Search actor, target, or details..."
+                   value="{{ search_query }}">
+            <select name="module" class="st-filter-select" aria-label="Filter by module">
+                <option value="">All Modules</option>
+                {% for value, label in module_choices %}
+                    <option value="{{ value }}" {% if module_filter == value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                {% endfor %}
+            </select>
+            <select name="action" class="st-filter-select" aria-label="Filter by action">
+                <option value="">All Actions</option>
+                {% for value, label in action_choices %}
+                    <option value="{{ value }}" {% if action_filter == value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="st-btn-primary st-btn-sm">Filter</button>
+            <a href="{% url 'system_monitoring' %}" class="st-btn-subtle st-btn-sm">Reset</a>
+        </form>
+    </div>
+
+    <div class="st-table-wrap">
+        <table class="st-table compact">
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Actor</th>
+                    <th>Module</th>
+                    <th>Action</th>
+                    <th>Target Record</th>
+                    <th>Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in recent_logs %}
+                    <tr>
+                        <td class="text-nowrap st-muted">{{ log.created_at|date:"Y-m-d H:i" }}</td>
+                        <td class="st-cell-strong">{{ log.actor.username|default:"System" }}</td>
+                        <td><span class="st-badge info">{{ log.get_module_display }}</span></td>
+                        <td>
+                            {% if log.action == "DELETE" %}
+                                <span class="st-badge danger">{{ log.get_action_display }}</span>
+                            {% elif log.action == "CREATE" %}
+                                <span class="st-badge success">{{ log.get_action_display }}</span>
+                            {% else %}
+                                <span class="st-badge warning">{{ log.get_action_display }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="st-cell-strong">{{ log.object_repr }}</td>
+                        <td class="st-muted">{{ log.details|default:"—" }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6" class="st-empty">No system activity recorded yet.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

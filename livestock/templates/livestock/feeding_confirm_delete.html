@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Delete Feeding Record | StockTrack{% endblock %}
+{% block navbar_brand %}Feeding Records{% endblock %}
+
+{% block content %}
+<div class="st-delete-shell">
+    <div class="st-delete-card text-center">
+        <span class="st-badge danger mb-3">Destructive Action</span>
+        <h2 class="auth-title">Delete Feeding Record?</h2>
+        <p class="auth-subtitle mb-2">Are you sure you want to permanently remove this feeding log?</p>
+
+        <div class="st-delete-summary">
+            <div class="mb-1"><strong>Livestock:</strong> {{ record.livestock.tag_number }} &ndash; {{ record.livestock.name }}</div>
+            <div class="mb-1"><strong>Feed Type:</strong> {{ record.feed_type }}</div>
+            <div class="mb-1"><strong>Quantity:</strong> {{ record.quantity_kg }} kg</div>
+            <div><strong>Date:</strong> {{ record.feeding_date }}</div>
+        </div>
+
+        <p class="small mb-4" style="color:var(--status-danger-text);font-weight:600;">This action cannot be undone.</p>
+
+        <form method="POST">
+            {% csrf_token %}
+            <div class="d-flex justify-content-center gap-2">
+                <a href="{% url 'feeding_list' %}" class="st-btn-subtle">Cancel</a>
+                <button type="submit" class="st-btn-danger-solid">Confirm Delete</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

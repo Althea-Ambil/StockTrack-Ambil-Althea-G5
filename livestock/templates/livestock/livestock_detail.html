@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block title %}{{ livestock.tag_number }} &ndash; {{ livestock.name }} | StockTrack{% endblock %}
+{% block navbar_brand %}Livestock Profile{% endblock %}
+
+{% block content %}
+<div class="st-eyebrow">
+    Livestock Profile &bull; {{ livestock.breed }} &bull; {{ livestock.get_sex_display }}
+</div>
+
+<div class="st-page-header">
+    <div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <h1 class="st-page-title mb-0">{{ livestock.tag_number }} &ndash; {{ livestock.name }}</h1>
+            {% if livestock.status == "ACTIVE" %}
+                <span class="st-badge success">Active</span>
+            {% elif livestock.status == "SOLD" %}
+                <span class="st-badge neutral">Sold</span>
+            {% else %}
+                <span class="st-badge danger">Deceased</span>
+            {% endif %}
+        </div>
+        <p class="st-page-subtitle mt-1">
+            Weight: <strong>{{ livestock.weight }} kg</strong> &bull;
+            Born: {{ livestock.birth_date }} &bull;
+            Acquired: {{ livestock.acquisition_date }}
+            {% if request.user.role == "ADMIN" %}
+                &bull; Owner: <strong>{{ livestock.owner.username }}</strong>
+            {% endif %}
+        </p>
+    </div>
+
+    <div class="st-header-actions">
+        <a href="{% url 'livestock_list' %}" class="st-btn-subtle st-btn-sm">Back to Herd</a>
+        <a href="{% url 'livestock_update' livestock.pk %}" class="st-btn-secondary st-btn-sm">Edit Profile</a>
+        {% if livestock.status == "ACTIVE" and not sale_record %}
+            <a href="{% url 'sale_create' %}?livestock={{ livestock.pk }}" class="st-btn-primary st-btn-sm">Record Sale</a>
+        {% endif %}
+        <a href="{% url 'health_create' %}?livestock={{ livestock.pk }}" class="st-btn-secondary st-btn-sm">+ Health</a>
+        <a href="{% url 'feeding_create' %}?livestock={{ livestock.pk }}" class="st-btn-secondary st-btn-sm">+ Feeding</a>
+        {% if livestock.sex == "FEMALE" and livestock.status == "ACTIVE" %}
+            <a href="{% url 'breeding_create' %}?sow={{ livestock.pk }}" class="st-btn-secondary st-btn-sm">+ Breeding</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="st-kpi-grid">
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Current Weight</div>
+        <div class="st-kpi-value">{{ livestock.weight }} kg</div>
+        <div class="st-kpi-sub">{{ livestock.breed }} ({{ livestock.get_sex_display }})</div>
+    </div>
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Total Feed Consumed</div>
+        <div class="st-kpi-value">{{ total_feed_kg|floatformat:2 }} kg</div>
+        <div class="st-kpi-sub">
+            Cost: &#8369;{{ total_feed_cost|floatformat:2 }}
+            {% if feed_conversion_ratio %}&bull; FCR {{ feed_conversion_ratio }}:1{% endif %}
+        </div>
+    </div>
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Health Expenses</div>
+        <div class="st-kpi-value">&#8369;{{ total_health_cost|floatformat:2 }}</div>
+        <div class="st-kpi-sub">{{ health_records|length }} veterinary log(s)</div>
+    </div>
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Sale Status</div>
+        {% if sale_record %}
+            <div class="st-kpi-value accent">&#8369;{{ sale_record.sale_price|floatformat:2 }}</div>
+            <div class="st-kpi-sub">Sold to {{ sale_record.buyer_name }} ({{ sale_record.get_payment_status_display }})</div>
+        {% else %}
+            <div class="st-kpi-value" style="font-size:22px;">Not Sold</div>
+            <div class="st-kpi-sub">Eligible when Active</div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-4 mb-2">
+    <div class="col-lg-6">
+        <div class="st-panel h-100">
+            <div class="st-panel-head">
+                <h2 class="st-panel-title">Health &amp; Vaccination History</h2>
+                <a href="{% url 'health_create' %}?livestock={{ livestock.pk }}" class="st-btn-primary st-btn-sm">+ Add</a>
+            </div>
+            <div class="st-table-wrap">
+                <table class="st-table compact">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Title</th>
+                            <th>Next Due</th>
+                            <th>Cost</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rec in health_records %}
+                            <tr>
+                                <td>{{ rec.record_date }}</td>
+                                <td><span class="st-badge info">{{ rec.get_record_type_display }}</span></td>
+                                <td class="st-cell-strong">{{ rec.title }}</td>
+                                <td>{{ rec.next_due_date|default:"—" }}</td>
+                                <td>&#8369;{{ rec.cost|floatformat:2 }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="5" class="st-empty">No health records yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="st-panel h-100">
+            <div class="st-panel-head">
+                <h2 class="st-panel-title">Feeding Logs</h2>
+                <a href="{% url 'feeding_create' %}?livestock={{ livestock.pk }}" class="st-btn-primary st-btn-sm">+ Add</a>
+            </div>
+            <div class="st-table-wrap">
+                <table class="st-table compact">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Feed Type</th>
+                            <th>Qty (kg)</th>
+                            <th>Cost</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rec in feeding_records %}
+                            <tr>
+                                <td>{{ rec.feeding_date }}</td>
+                                <td><span class="st-badge success">{{ rec.get_feeding_time_display }}</span></td>
+                                <td class="st-cell-strong">{{ rec.feed_type }}</td>
+                                <td>{{ rec.quantity_kg }}</td>
+                                <td>&#8369;{{ rec.cost|floatformat:2 }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="5" class="st-empty">No feeding logs yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="st-panel mt-3">
+    <div class="st-panel-head">
+        <h2 class="st-panel-title">Breeding History</h2>
+        {% if livestock.sex == "FEMALE" and livestock.status == "ACTIVE" %}
+            <a href="{% url 'breeding_create' %}?sow={{ livestock.pk }}" class="st-btn-primary st-btn-sm">+ Add Breeding</a>
+        {% endif %}
+    </div>
+    <div class="st-table-wrap">
+        <table class="st-table compact">
+            <thead>
+                <tr>
+                    <th>Sow</th>
+                    <th>Boar</th>
+                    <th>Breeding Date</th>
+                    <th>Expected Farrowing</th>
+                    <th>Actual Farrowing</th>
+                    <th>Status</th>
+                    <th>Litter (Alive / Total)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rec in breedings %}
+                    <tr>
+                        <td class="st-cell-strong">{{ rec.sow.tag_number }} ({{ rec.sow.name }})</td>
+                        <td>{% if rec.boar %}{{ rec.boar.tag_number }} ({{ rec.boar.name }}){% else %}<span class="st-muted">External / AI</span>{% endif %}</td>
+                        <td>{{ rec.breeding_date }}</td>
+                        <td>{{ rec.expected_farrowing_date }}</td>
+                        <td>{{ rec.actual_farrowing_date|default:"—" }}</td>
+                        <td><span class="st-badge info">{{ rec.get_status_display }}</span></td>
+                        <td>
+                            {% if rec.litter_size is not None %}
+                                {{ rec.piglets_alive|default_if_none:"—" }} / {{ rec.litter_size }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="7" class="st-empty">No breeding records linked to this animal.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

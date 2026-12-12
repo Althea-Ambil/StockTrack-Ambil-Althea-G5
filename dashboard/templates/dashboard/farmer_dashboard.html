@@ -1,184 +1,179 @@
+{% extends "base.html" %}
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% block title %}Farmer Dashboard | StockTrack{% endblock %}
+{% block navbar_brand %}Farmer Workspace{% endblock %}
 
-    <title>Farmer Dashboard | StockTrack</title>
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-          rel="stylesheet">
-
-    <style>
-        body {
-            background: #f4f7f2;
-            font-family: Arial, sans-serif;
-        }
-
-        .navbar {
-            background: #287a42;
-        }
-
-        .brand {
-            color: white;
-            font-size: 24px;
-            font-weight: bold;
-        }
-
-        .dashboard-card {
-            background: white;
-            border-radius: 12px;
-            padding: 25px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-            height: 100%;
-            transition: transform 0.2s ease;
-        }
-
-        .dashboard-card:hover {
-            transform: translateY(-4px);
-        }
-
-        .card-title {
-            color: #287a42;
-            font-weight: bold;
-        }
-    </style>
-</head>
-
-<body>
-
-<!-- Navigation Bar -->
-<nav class="navbar navbar-dark px-4 py-3">
-
-    <span class="brand">StockTrack | Farmer</span>
-
-    <div class="d-flex align-items-center gap-2">
-
-        <a href="{% url 'profile' %}"
-           class="btn btn-outline-light btn-sm">
-            My Profile
-        </a>
-
-        <form method="POST" action="{% url 'logout' %}">
-            {% csrf_token %}
-
-            <button class="btn btn-light btn-sm" type="submit">
-                Logout
-            </button>
-        </form>
-
-    </div>
-
-</nav>
-
-
-<!-- Dashboard Content -->
-<div class="container py-5">
-
-    <h2>Farmer Dashboard</h2>
-
-    <p class="text-muted">
-        Welcome, {{ request.user.first_name|default:request.user.username }}!
-        Manage your livestock records with StockTrack.
-    </p>
-
-
-    <!-- System Messages -->
-    {% if messages %}
-        {% for message in messages %}
-
-            <div class="alert alert-warning alert-dismissible fade show">
-
-                {{ message }}
-
-                <button type="button"
-                        class="btn-close"
-                        data-bs-dismiss="alert">
-                </button>
-
-            </div>
-
-        {% endfor %}
-    {% endif %}
-
-
-    <!-- Dashboard Cards -->
-    <div class="row g-4 mt-2">
-
-        <!-- Livestock Profiling -->
-        <div class="col-md-4">
-
-            <div class="dashboard-card">
-
-                <h5 class="card-title">
-                    Livestock Profiling
-                </h5>
-
-                <p class="text-muted">
-                    Register, view, update, and manage your pig livestock records.
-                </p>
-
-                <a href="{% url 'livestock_list' %}"
-                   class="btn btn-success btn-sm">
-                    Manage Livestock
-                </a>
-
-            </div>
-
-        </div>
-
-
-        <!-- Breeding Management -->
-        <div class="col-md-4">
-
-            <div class="dashboard-card">
-
-                <h5 class="card-title">
-                    Breeding Management
-                </h5>
-
-                <p class="text-muted">
-                    Monitor breeding records and schedules.
-                </p>
-
-                <button class="btn btn-secondary btn-sm" disabled>
-                    Coming Soon
-                </button>
-
-            </div>
-
-        </div>
-
-
-        <!-- Livestock Selling -->
-        <div class="col-md-4">
-
-            <div class="dashboard-card">
-
-                <h5 class="card-title">
-                    Livestock Selling
-                </h5>
-
-                <p class="text-muted">
-                    Manage your livestock selling transactions.
-                </p>
-
-                <button class="btn btn-secondary btn-sm" disabled>
-                    Coming Soon
-                </button>
-
-            </div>
-
-        </div>
-
-    </div>
-
+{% block content %}
+<div class="st-eyebrow">
+    Central Herd Workspace &bull; Farmer
 </div>
 
+<div class="st-page-header">
+    <div>
+        <h1 class="st-page-title">Farmer Dashboard</h1>
+        <p class="st-page-subtitle">
+            Welcome, {{ request.user.first_name|default:request.user.username }}. Monitor your active herd, upcoming farrowings, veterinary reminders, feeding logs, and revenue from one place.
+        </p>
+    </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">
-</script>
+    <div class="st-header-actions">
+        <a href="{% url 'reports_summary' %}" class="st-btn-secondary">
+            View Reports
+        </a>
+        <a href="{% url 'livestock_create' %}" class="st-btn-primary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14"/>
+                <path d="M5 12h14"/>
+            </svg>
+            Record Livestock
+        </a>
+    </div>
+</div>
 
-</body>
-</html>
+<!-- Live Farmer KPI Strip -->
+<div class="st-kpi-grid">
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Active Herd</div>
+        <div class="st-kpi-value">{{ stats.active_livestock }}</div>
+        <div class="st-kpi-sub">{{ stats.total_livestock }} total registered pigs</div>
+    </div>
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Upcoming Farrowings</div>
+        <div class="st-kpi-value accent">{{ stats.upcoming_farrowings }}</div>
+        <div class="st-kpi-sub">Expected within 30 days</div>
+    </div>
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Health Follow-Ups</div>
+        <div class="st-kpi-value {% if stats.due_health_count > 0 %}danger{% endif %}">{{ stats.due_health_count }}</div>
+        <div class="st-kpi-sub">Due or overdue within 14 days</div>
+    </div>
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Gross Sales Revenue</div>
+        <div class="st-kpi-value accent">&#8369;{{ stats.gross_revenue|floatformat:2 }}</div>
+        <div class="st-kpi-sub">{{ stats.total_feed_kg|floatformat:1 }} kg feed logged</div>
+    </div>
+</div>
+
+<!-- Workspace Modules -->
+<div class="st-module-grid">
+    <a href="{% url 'livestock_list' %}" class="st-module-card">
+        <div>
+            <div class="st-module-icon" aria-hidden="true">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 10.5 12 4l9 6.5"/>
+                    <path d="M5 9.5V20h14V9.5"/>
+                    <path d="M9 20v-6h6v6"/>
+                </svg>
+            </div>
+            <h3 class="st-module-title">Livestock Profiling</h3>
+            <p class="st-module-desc">
+                Register, search, update, and inspect complete profiles for your pig herd.
+            </p>
+        </div>
+        <span class="st-module-cta">
+            Manage Livestock
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </span>
+    </a>
+
+    <a href="{% url 'breeding_list' %}" class="st-module-card">
+        <div>
+            <div class="st-module-icon" aria-hidden="true">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="6" cy="6" r="2.5"/>
+                    <circle cx="18" cy="6" r="2.5"/>
+                    <circle cx="6" cy="18" r="2.5"/>
+                    <path d="M6 8.5v7"/>
+                    <path d="M18 8.5c0 4-3 5.5-12 5.5"/>
+                </svg>
+            </div>
+            <h3 class="st-module-title">Breeding Management</h3>
+            <p class="st-module-desc">
+                Track sow/boar pairings, 114-day gestation schedules, farrowing dates, and litter outcomes.
+            </p>
+        </div>
+        <span class="st-module-cta">
+            Manage Breeding
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </span>
+    </a>
+
+    <a href="{% url 'sale_list' %}" class="st-module-card">
+        <div>
+            <div class="st-module-icon" aria-hidden="true">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V4a1 1 0 0 1 1-1h9l7.6 7.6a2 2 0 0 1 0 2.8Z"/>
+                    <circle cx="8" cy="8" r="1.2" fill="currentColor" stroke="none"/>
+                </svg>
+            </div>
+            <h3 class="st-module-title">Livestock Selling</h3>
+            <p class="st-module-desc">
+                Record buyer sales, track payment statuses &amp; price per kg, and mark sold pigs automatically.
+            </p>
+        </div>
+        <span class="st-module-cta">
+            Manage Sales
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </span>
+    </a>
+
+    <a href="{% url 'health_list' %}" class="st-module-card">
+        <div>
+            <div class="st-module-icon" aria-hidden="true">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19.5 12.6 12 20l-7.5-7.4a5 5 0 0 1 7.5-6.6 5 5 0 0 1 7.5 6.6Z"/>
+                    <path d="M8 12h2l1.2-2.2L13 14l1.2-2H16"/>
+                </svg>
+            </div>
+            <h3 class="st-module-title">Health &amp; Vaccination</h3>
+            <p class="st-module-desc">
+                Log veterinary checkups, immunizations, medications, and upcoming booster schedules.
+            </p>
+        </div>
+        <span class="st-module-cta">
+            Manage Health Records
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </span>
+    </a>
+
+    <a href="{% url 'feeding_list' %}" class="st-module-card">
+        <div>
+            <div class="st-module-icon" aria-hidden="true">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 11h16a8 8 0 0 1-16 0Z"/>
+                    <path d="M8 19h8"/>
+                    <path d="M12 4v4"/>
+                </svg>
+            </div>
+            <h3 class="st-module-title">Feeding Records</h3>
+            <p class="st-module-desc">
+                Track daily feed rations, quantities, feed expenses, and feed-to-weight conversion metrics.
+            </p>
+        </div>
+        <span class="st-module-cta">
+            Manage Feeding Logs
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </span>
+    </a>
+
+    <a href="{% url 'reports_summary' %}" class="st-module-card">
+        <div>
+            <div class="st-module-icon" aria-hidden="true">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 3v18l2.5-1.5L10 21l2-1.5L14 21l2.5-1.5L19 21V3l-2.5 1.5L14 3l-2 1.5L10 3 7.5 4.5 5 3Z"/>
+                    <path d="M9 9h6"/>
+                    <path d="M9 13h6"/>
+                </svg>
+            </div>
+            <h3 class="st-module-title">Reports &amp; Summaries</h3>
+            <p class="st-module-desc">
+                Review herd, breeding, financial margin, health, and feeding summaries with CSV exports.
+            </p>
+        </div>
+        <span class="st-module-cta">
+            Open Reports
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </span>
+    </a>
+</div>
+{% endblock %}

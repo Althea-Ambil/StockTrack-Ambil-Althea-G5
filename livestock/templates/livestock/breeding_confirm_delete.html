@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Delete Breeding Record | StockTrack{% endblock %}
+{% block navbar_brand %}Breeding Management{% endblock %}
+
+{% block content %}
+<div class="st-delete-shell">
+    <div class="st-delete-card text-center">
+        <span class="st-badge danger mb-3">Destructive Action</span>
+        <h2 class="auth-title">Delete Breeding Record?</h2>
+        <p class="auth-subtitle mb-2">Are you sure you want to permanently remove this breeding record?</p>
+
+        <div class="st-delete-summary">
+            <div class="mb-1"><strong>Sow:</strong> {{ record.sow.tag_number }} &ndash; {{ record.sow.name }}</div>
+            <div class="mb-1"><strong>Boar:</strong> {% if record.boar %}{{ record.boar.tag_number }} &ndash; {{ record.boar.name }}{% else %}External / AI{% endif %}</div>
+            <div class="mb-1"><strong>Breeding Date:</strong> {{ record.breeding_date }}</div>
+            <div><strong>Status:</strong> {{ record.get_status_display }}</div>
+        </div>
+
+        <p class="small mb-4" style="color:var(--status-danger-text);font-weight:600;">This action cannot be undone.</p>
+
+        <form method="POST">
+            {% csrf_token %}
+            <div class="d-flex justify-content-center gap-2">
+                <a href="{% url 'breeding_list' %}" class="st-btn-subtle">Cancel</a>
+                <button type="submit" class="st-btn-danger-solid">Confirm Delete</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,158 +1,223 @@
-
 {% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Farmer Registration | StockTrack</title>
+    <title>Create Account | StockTrack</title>
 
-    <!-- Bootstrap 5 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+          rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
     <link href="{% static 'css/stocktrack.css' %}" rel="stylesheet">
-
-    <style>
-        body {
-            background: #f4f7f2;
-            font-family: Arial, sans-serif;
-            min-height: 100vh;
-        }
-
-        .register-container {
-            max-width: 650px;
-            margin: 50px auto;
-            padding: 35px;
-            background: white;
-            border-radius: 15px;
-            box-shadow: 0 5px 25px rgba(0,0,0,0.08);
-        }
-
-        .brand {
-            color: #287a42;
-            font-weight: bold;
-            font-size: 28px;
-        }
-
-        .subtitle {
-            color: #777;
-            font-size: 14px;
-        }
-
-        .form-control {
-            padding: 11px;
-            border-radius: 8px;
-        }
-
-        .form-control:focus {
-            border-color: #287a42;
-            box-shadow: 0 0 0 0.2rem rgba(40,122,66,0.15);
-        }
-
-        .btn-register {
-            background: #287a42;
-            color: white;
-            padding: 12px;
-            border-radius: 8px;
-            font-weight: bold;
-            border: none;
-        }
-
-        .btn-register:hover {
-            background: #1e6033;
-            color: white;
-        }
-
-        .login-link {
-            color: #287a42;
-            text-decoration: none;
-            font-weight: bold;
-        }
-
-        .login-link:hover {
-            text-decoration: underline;
-        }
-    </style>
 </head>
-
 <body>
 
-<div class="container">
-    <div class="register-container">
-
-        <div class="text-center mb-4">
-            <h2 class="brand">StockTrack</h2>
-            <p class="subtitle">
-                Livestock Monitoring and Record Management System
-            </p>
-            <h4 class="mt-4">Create Your Farmer Account</h4>
-            <p class="text-muted">
-                Register to start managing your livestock records.
-            </p>
+<div class="auth-split-page">
+    <aside class="auth-aside">
+        <div class="auth-aside-brand">
+            <span class="auth-brand-icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 10.5 12 4l9 6.5"/>
+                    <path d="M5 9.5V20h14V9.5"/>
+                    <path d="M9 20v-6h6v6"/>
+                </svg>
+            </span>
+            <span>StockTrack<span class="sidebar-brand-dot">.</span></span>
         </div>
 
-        <!-- Success Messages -->
-        {% if messages %}
-            {% for message in messages %}
-                <div class="alert alert-success">
-                    {{ message }}
-                </div>
-            {% endfor %}
-        {% endif %}
+        <h1 class="auth-aside-title">
+            Start your farm's digital record.
+        </h1>
 
-        <!-- Registration Form -->
-        <form method="POST">
-            {% csrf_token %}
+        <p class="auth-aside-text">
+            Create a Farmer account to register your herd, monitor gestation calendars, log veterinary checkups and feeding rations, and track every sale.
+        </p>
+
+        <ul class="auth-points">
+            <li>Register each pig once with full PostgreSQL persistence</li>
+            <li>Track vaccinations, treatments, feeding &amp; conversion ratios</li>
+            <li>Generate farm reports and export clean CSV summaries anytime</li>
+        </ul>
+    </aside>
+
+    <main class="auth-main">
+        <div class="auth-card wide">
+            <div class="auth-mobile-brand">
+                <span class="topbar-org-badge" aria-hidden="true">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 10.5 12 4l9 6.5"/>
+                        <path d="M5 9.5V20h14V9.5"/>
+                        <path d="M9 20v-6h6v6"/>
+                    </svg>
+                </span>
+                <span>StockTrack<span class="sidebar-brand-dot">.</span></span>
+            </div>
+
+            <h2 class="auth-title">Create StockTrack Account</h2>
+            <p class="auth-subtitle">
+                Complete your farmer profile to get started.
+            </p>
+
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="st-alert success" role="alert">
+                        <span>{{ message }}</span>
+                    </div>
+                {% endfor %}
+            {% endif %}
 
             {% if form.non_field_errors %}
-                <div class="alert alert-danger">
-                    {{ form.non_field_errors }}
+                <div class="st-alert danger" role="alert">
+                    <span>{{ form.non_field_errors }}</span>
                 </div>
             {% endif %}
 
-            {% for field in form %}
-                <div class="mb-3">
+            <form method="POST">
+                {% csrf_token %}
 
-                    <label class="form-label fw-semibold"
-                           for="{{ field.id_for_label }}">
-                        {{ field.label }}
-                    </label>
-
-                    {{ field }}
-
-                    {% if field.help_text %}
-                        <div class="form-text">
-                            {{ field.help_text }}
-                        </div>
-                    {% endif %}
-
-                    {% for error in field.errors %}
-                        <div class="text-danger small mt-1">
-                            {{ error }}
-                        </div>
-                    {% endfor %}
-
+                <div class="profile-form-grid mb-3">
+                    <div>
+                        <label class="profile-label" for="{{ form.first_name.id_for_label }}">First Name</label>
+                        {{ form.first_name }}
+                        {% for error in form.first_name.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    <div>
+                        <label class="profile-label" for="{{ form.last_name.id_for_label }}">Last Name</label>
+                        {{ form.last_name }}
+                        {% for error in form.last_name.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
                 </div>
-            {% endfor %}
 
-            <button type="submit"
-                    class="btn btn-register w-100 mt-3">
-                Create Account
-            </button>
+                <div class="profile-form-grid mb-3">
+                    <div>
+                        <label class="profile-label" for="{{ form.username.id_for_label }}">Username *</label>
+                        {{ form.username }}
+                        {% for error in form.username.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    <div>
+                        <label class="profile-label" for="{{ form.contact_number.id_for_label }}">Contact Number</label>
+                        {{ form.contact_number }}
+                        {% for error in form.contact_number.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                </div>
 
-        </form>
+                <div class="mb-3">
+                    <label class="profile-label" for="{{ form.email.id_for_label }}">Email Address *</label>
+                    {{ form.email }}
+                    {% for error in form.email.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
 
-        <div class="text-center mt-4">
-            <p class="text-muted">
+                <div class="mb-3">
+                    <label class="profile-label" for="{{ form.password1.id_for_label }}">Password *</label>
+                    <div class="auth-password-wrap">
+                        {{ form.password1 }}
+                        <button type="button"
+                                class="auth-toggle-btn"
+                                id="toggleRegisterPassword"
+                                aria-label="Show password">
+                            Show
+                        </button>
+                    </div>
+                    <div class="strength-meter d-none" id="passwordStrength">
+                        <div class="strength-bars">
+                            <div class="strength-bar"></div>
+                            <div class="strength-bar"></div>
+                            <div class="strength-bar"></div>
+                            <div class="strength-bar"></div>
+                        </div>
+                        <span class="strength-label" id="strengthLabel">Weak</span>
+                    </div>
+                    <div class="st-muted mt-1" id="passwordHint">
+                        Use 8+ characters mixing letters, numbers, and symbols.
+                    </div>
+                    {% for error in form.password1.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="mb-4">
+                    <label class="profile-label" for="{{ form.password2.id_for_label }}">Confirm Password *</label>
+                    {{ form.password2 }}
+                    {% for error in form.password2.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <button type="submit" class="auth-submit-btn">
+                    Register Account
+                </button>
+            </form>
+
+            <div class="auth-switch">
                 Already have an account?
-                <a href="{% url 'login' %}" class="login-link">
-                    Sign In
-                </a>
-            </p>
+                <a href="{% url 'login' %}">Log in</a>
+            </div>
         </div>
-
-    </div>
+    </main>
 </div>
 
+<script>
+    (function () {
+        var pw1 = document.getElementById('{{ form.password1.id_for_label }}');
+        var pw2 = document.getElementById('{{ form.password2.id_for_label }}');
+        var toggle = document.getElementById('toggleRegisterPassword');
+        var meter = document.getElementById('passwordStrength');
+        var label = document.getElementById('strengthLabel');
+        var hint = document.getElementById('passwordHint');
+
+        if (toggle && pw1) {
+            toggle.addEventListener('click', function () {
+                var hidden = pw1.type === 'password';
+                pw1.type = hidden ? 'text' : 'password';
+                if (pw2) pw2.type = hidden ? 'text' : 'password';
+                toggle.textContent = hidden ? 'Hide' : 'Show';
+            });
+        }
+
+        if (pw1 && meter && label) {
+            var classes = ['weak', 'fair', 'good', 'strong'];
+            var labels = ['Weak', 'Fair', 'Good', 'Strong'];
+            var bars = meter.querySelectorAll('.strength-bar');
+
+            pw1.addEventListener('input', function () {
+                var val = pw1.value;
+                if (!val) {
+                    meter.classList.add('d-none');
+                    if (hint) hint.classList.remove('d-none');
+                    return;
+                }
+                meter.classList.remove('d-none');
+                if (hint) hint.classList.add('d-none');
+
+                var score = 0;
+                if (val.length >= 8) score++;
+                if (/[a-z]/.test(val) && /[A-Z]/.test(val)) score++;
+                if (/\d/.test(val)) score++;
+                if (/[^A-Za-z0-9]/.test(val)) score++;
+                var idx = Math.max(score - 1, 0);
+
+                meter.className = 'strength-meter ' + classes[idx];
+                label.textContent = labels[idx];
+                bars.forEach(function (bar, i) {
+                    bar.classList.toggle('on', i <= idx);
+                });
+            });
+        }
+    })();
+</script>
 </body>
 </html>

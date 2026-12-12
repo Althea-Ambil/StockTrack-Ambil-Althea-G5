@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}Breeding Management | StockTrack{% endblock %}
+{% block navbar_brand %}Breeding Management{% endblock %}
+
+{% block content %}
+<div class="st-eyebrow">Herd Operations &bull; Reproduction &amp; Gestation</div>
+
+<div class="st-page-header">
+    <div>
+        <h1 class="st-page-title">Breeding Management</h1>
+        <p class="st-page-subtitle">
+            Track sow/boar pairings, automatic 114-day gestation calendars, farrowing dates, and litter outcomes.
+        </p>
+    </div>
+
+    <div class="st-header-actions">
+        <a href="{% url 'breeding_create' %}" class="st-btn-primary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14"/>
+                <path d="M5 12h14"/>
+            </svg>
+            Add Breeding Record
+        </a>
+    </div>
+</div>
+
+<div class="st-kpi-grid">
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Total Pairings</div>
+        <div class="st-kpi-value">{{ summary.total }}</div>
+        <div class="st-kpi-sub">All recorded breeding events</div>
+    </div>
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Active Pregnancies</div>
+        <div class="st-kpi-value accent">{{ summary.active_pregnancies }}</div>
+        <div class="st-kpi-sub">Pending &amp; confirmed sows</div>
+    </div>
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Due Within 30 Days</div>
+        <div class="st-kpi-value">{{ summary.upcoming_30_days }}</div>
+        <div class="st-kpi-sub">Upcoming expected farrowings</div>
+    </div>
+    <div class="st-kpi-card">
+        <div class="st-kpi-label">Piglets Born Alive</div>
+        <div class="st-kpi-value accent">{{ summary.total_piglets_alive }}</div>
+        <div class="st-kpi-sub">Cumulative surviving piglets</div>
+    </div>
+</div>
+
+<div class="st-panel">
+    <div class="st-panel-head">
+        <div>
+            <h2 class="st-panel-title">Breeding &amp; Gestation Registry ({{ records|length }})</h2>
+            <p class="st-panel-note">Filter pairings by status or search sow/boar tags.</p>
+        </div>
+
+        <form method="GET" class="st-toolbar">
+            <select name="status" class="st-filter-select" aria-label="Filter by status">
+                <option value="">All Statuses</option>
+                {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                {% endfor %}
+            </select>
+            <input type="text"
+                   name="search"
+                   class="st-search-input"
+                   placeholder="Search sow/boar tag or notes..."
+                   value="{{ search_query }}">
+            <button type="submit" class="st-btn-primary st-btn-sm">Filter</button>
+            <a href="{% url 'breeding_list' %}" class="st-btn-subtle st-btn-sm">Reset</a>
+        </form>
+    </div>
+
+    <div class="st-table-wrap">
+        <table class="st-table">
+            <thead>
+                <tr>
+                    <th>Sow</th>
+                    <th>Boar</th>
+                    <th>Breeding Date</th>
+                    <th>Expected Farrowing</th>
+                    <th>Actual Farrowing</th>
+                    <th>Status</th>
+                    <th>Litter (Alive / Total)</th>
+                    {% if request.user.role == "ADMIN" %}
+                        <th>Owner</th>
+                    {% endif %}
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for record in records %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'livestock_detail' record.sow.pk %}" class="st-cell-accent">
+                                {{ record.sow.tag_number }}
+                            </a>
+                            <div class="st-muted">{{ record.sow.name }}</div>
+                        </td>
+                        <td>
+                            {% if record.boar %}
+                                <a href="{% url 'livestock_detail' record.boar.pk %}" class="st-cell-accent">
+                                    {{ record.boar.tag_number }}
+                                </a>
+                                <div class="st-muted">{{ record.boar.name }}</div>
+                            {% else %}
+                                <span class="st-tag-chip">External / AI</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ record.breeding_date }}</td>
+                        <td>
+                            <div>{{ record.expected_farrowing_date }}</div>
+                            {% if record.days_until_farrowing is not None %}
+                                {% if record.days_until_farrowing < 0 %}
+                                    <span class="st-badge danger">Overdue</span>
+                                {% elif record.days_until_farrowing <= 14 %}
+                                    <span class="st-badge warning">In {{ record.days_until_farrowing }}d</span>
+                                {% else %}
+                                    <div class="st-muted">In {{ record.days_until_farrowing }} days</div>
+                                {% endif %}
+                            {% endif %}
+                        </td>
+                        <td>{{ record.actual_farrowing_date|default:"—" }}</td>
+                        <td>
+                            {% if record.status == "FARROWED" %}
+                                <span class="st-badge success">Farrowed</span>
+                            {% elif record.status == "CONFIRMED" %}
+                                <span class="st-badge info">Confirmed</span>
+                            {% elif record.status == "PENDING" %}
+                                <span class="st-badge warning">Pending</span>
+                            {% else %}
+                                <span class="st-badge danger">Failed</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if record.litter_size is not None %}
+                                <span class="st-cell-strong">{{ record.piglets_alive|default_if_none:"—" }} / {{ record.litter_size }}</span>
+                            {% else %}
+                                <span class="st-muted">—</span>
+                            {% endif %}
+                        </td>
+                        {% if request.user.role == "ADMIN" %}
+                            <td class="st-muted">{{ record.sow.owner.username }}</td>
+                        {% endif %}
+                        <td>
+                            <div class="d-flex gap-2">
+                                <a href="{% url 'breeding_update' record.pk %}" class="st-btn-subtle st-btn-sm">Edit</a>
+                                <a href="{% url 'breeding_delete' record.pk %}" class="st-btn-danger">Delete</a>
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="9" class="st-empty">No breeding records found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
